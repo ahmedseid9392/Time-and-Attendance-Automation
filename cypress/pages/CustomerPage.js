@@ -3,6 +3,10 @@ class CustomerPage {
     cy.visit('/web/index.php/time/addCustomer');
   }
 
+  visitList() {
+    cy.visit('/web/index.php/time/viewCustomers');
+  }
+
   nameInput() {
     return cy.contains('.oxd-input-group', 'Name').find('input');
   }
@@ -11,5 +15,57 @@ class CustomerPage {
     if (name) this.nameInput().type(name);
     cy.get('button[type="submit"]').click();
   }
+
+  rowByName(name) {
+    return cy.contains('.oxd-table-body .oxd-table-row', name);
+  }
+
+  editCustomer(oldName, newName) {
+    this.visitList();
+    this.rowByName(oldName).find('button').last().click();
+    this.nameInput().clear().type(newName);
+    cy.get('button[type="submit"]').click();
+  }
+
+  deleteCustomer(name) {
+    this.visitList();
+    this.rowByName(name).find('button').first().click();
+    cy.contains('button', 'Yes, Delete').click();
+    cy.contains('Successfully Deleted').should('be.visible');
+  }
+
+  deleteIfExists(name) {
+    this.visitList();
+    cy.get('.oxd-table-body').then(($table) => {
+      const row = [...$table.find('.oxd-table-row')]
+        .find((element) => element.innerText.includes(name));
+
+      if (row) {
+        cy.wrap(row).find('button').first().click();
+        cy.contains('button', 'Yes, Delete').click();
+        cy.contains('Successfully Deleted').should('be.visible');
+      }
+    });
+  }
+
+  deleteStaleAutomationCustomers() {
+    this.visitList();
+    cy.get('.oxd-table-body .oxd-table-row').then(($rows) => {
+      const names = [...$rows]
+        .map((row) => row.innerText.match(/QA_TC_CUS_[A-Za-z0-9_]+/))
+        .filter(Boolean)
+        .map(([name]) => name);
+
+      names.forEach((name) => this.deleteIfExists(name));
+    });
+    this.visitList();
+    cy.get('.oxd-table-body').should('not.contain.text', 'QA_TC_CUS_');
+  }
+
+  assertNotListed(name) {
+    this.visitList();
+    cy.get('.oxd-table-body').should('not.contain.text', name);
+  }
 }
+
 export default new CustomerPage();
