@@ -1,0 +1,9 @@
+node_modules/
+cypress.env.json
+cypress/reports/
+cypress/screenshots/
+cypress/videos/
+docs/Test_Plan.pdf
+docs/Test_Case_Implementation_Phases.md
+docs/Quality Assurance and Testing Project_OrangeHRM_App.pdf
+docs/Test_Cases_RTM.xlsx

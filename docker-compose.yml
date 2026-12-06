@@ -1,0 +1,23 @@
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpass
+      MARIADB_DATABASE: orangehrm
+      MARIADB_USER: orangehrm
+      MARIADB_PASSWORD: orangepass
+    volumes:
+      - db_data:/var/lib/mysql
+
+  orangehrm:
+    image: orangehrm/orangehrm:latest
+    ports:
+      - "8080:80"
+    depends_on:
+      - db
+    volumes:
+      - app_data:/var/www/html
+
+volumes:
+  db_data:
+  app_data:
