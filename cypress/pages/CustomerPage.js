@@ -50,16 +50,16 @@ class CustomerPage {
 
   deleteStaleAutomationCustomers() {
     this.visitList();
-    cy.get('.oxd-table-body .oxd-table-row').then(($rows) => {
-      const names = [...$rows]
-        .map((row) => row.innerText.match(/QA_TC_CUS_[A-Za-z0-9_]+/))
+    cy.get('body').then(($body) => {
+      const names = [...$body.find('.oxd-table-body .oxd-table-row')]
+        .map((row) => row.innerText.match(/QA_(?:INSPECT|TC_CUS|TC_PRJ|TC_ACT)_[A-Za-z0-9_]+/))
         .filter(Boolean)
         .map(([name]) => name);
 
       names.forEach((name) => this.deleteIfExists(name));
     });
     this.visitList();
-    cy.get('.oxd-table-body').should('not.contain.text', 'QA_TC_CUS_');
+    cy.get('body').should('not.contain.text', 'QA_');
   }
 
   assertNotListed(name) {
