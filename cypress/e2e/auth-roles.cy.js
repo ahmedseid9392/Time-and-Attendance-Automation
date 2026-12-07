@@ -3,7 +3,7 @@ import loginPage from '../pages/LoginPage';
 describe('Authentication and roles', () => {
   it('TC_LOGIN_002: rejects a wrong password', () => {
     loginPage.visit();
-    cy.fixture('cypress.env.json').then(({ adminUser }) => {
+    cy.env(['adminUser']).then(({ adminUser }) => {
       loginPage.login(adminUser, `invalid-password-${Date.now()}`);
     });
     cy.location('pathname').should('include', '/auth/login');

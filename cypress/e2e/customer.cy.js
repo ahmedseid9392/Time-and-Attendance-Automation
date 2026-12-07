@@ -1,7 +1,5 @@
 import customerPage from '../pages/CustomerPage';
-
-const uniqueCustomerName = (testId) =>
-  `QA_${testId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+import { findTestRow, uniqueName } from '../support/testHelpers';
 
 describe('Time - Customers', () => {
   let rows;
@@ -10,8 +8,10 @@ describe('Time - Customers', () => {
   before(() => {
     cy.task('readExcel', {
       file: 'cypress/data/time-data.xlsx',
-      sheet: 'Sheet1',
-    }).then((data) => { rows = data; });
+      sheet: 'Customers',
+    }).then((data) => {
+      rows = data;
+    });
     cy.loginAsAdmin();
     customerPage.deleteStaleAutomationCustomers();
   });
@@ -30,9 +30,10 @@ describe('Time - Customers', () => {
   });
 
   it('TC_CUS_001: adds a valid customer', () => {
-    const row = rows.find((r) => r.testId === 'TC_CUS_001');
-    const name = uniqueCustomerName(row.testId);
+    const row = findTestRow(rows, 'TC_CUS_001');
+    const name = uniqueName(row.namePrefix);
     cleanupNames.push(name);
+
     customerPage.visitAdd();
     customerPage.addCustomer(name);
     cy.contains(row.expected).should('be.visible');
@@ -41,7 +42,8 @@ describe('Time - Customers', () => {
   });
 
   it('TC_CUS_002: requires a customer name', () => {
-    const row = rows.find((r) => r.testId === 'TC_CUS_002');
+    const row = findTestRow(rows, 'TC_CUS_002');
+
     customerPage.visitAdd();
     customerPage.addCustomer(row.name);
     customerPage.nameInput()
@@ -51,7 +53,8 @@ describe('Time - Customers', () => {
   });
 
   it('TC_CUS_003: rejects a duplicate customer name', () => {
-    const name = uniqueCustomerName('TC_CUS_003');
+    const row = findTestRow(rows, 'TC_CUS_003');
+    const name = uniqueName(row.namePrefix);
     cleanupNames.push(name);
 
     customerPage.visitAdd();
@@ -60,11 +63,13 @@ describe('Time - Customers', () => {
 
     customerPage.visitAdd();
     customerPage.addCustomer(name);
-    cy.contains(/already exists/i).should('be.visible');
+    cy.contains(new RegExp(row.expected, 'i')).should('be.visible');
   });
 
   it('TC_CUS_004: rejects a customer name over the limit', () => {
-    const name = 'C'.repeat(51);
+    const row = findTestRow(rows, 'TC_CUS_004');
+    const prefix = `QA_${row.namePrefix}_`;
+    const name = prefix.padEnd(Number(row.testLength), 'C');
     cleanupNames.push(name);
 
     customerPage.visitAdd();
@@ -73,12 +78,13 @@ describe('Time - Customers', () => {
       if (enteredName) cleanupNames.push(enteredName);
     });
     cy.get('button[type="submit"]').click();
-    cy.contains(/maximum|length|characters|limit/i).should('be.visible');
+    cy.contains(/maximum|length|characters|limit|exceed/i).should('be.visible');
   });
 
   it('TC_CUS_005: edits a customer name and verifies it persists', () => {
-    const oldName = uniqueCustomerName('TC_CUS_005');
-    const newName = uniqueCustomerName('TC_CUS_005_EDITED');
+    const row = findTestRow(rows, 'TC_CUS_005');
+    const oldName = uniqueName(row.namePrefix);
+    const newName = uniqueName(row.editedPrefix);
     cleanupNames.push(oldName, newName);
 
     customerPage.visitAdd();
@@ -98,7 +104,8 @@ describe('Time - Customers', () => {
   });
 
   it('TC_CUS_006: deletes an unused customer', () => {
-    const name = uniqueCustomerName('TC_CUS_006');
+    const row = findTestRow(rows, 'TC_CUS_006');
+    const name = uniqueName(row.namePrefix);
     cleanupNames.push(name);
 
     customerPage.visitAdd();

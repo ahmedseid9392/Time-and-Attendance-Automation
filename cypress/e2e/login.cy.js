@@ -4,7 +4,7 @@ import loginPage from '../pages/LoginPage';
 describe('Login', () => {
   it('TC_LOGIN_001: Admin can log in', () => {
     loginPage.visit();
-    cy.fixture('cypress.env.json').then(({ adminUser, adminPass }) => {
+    cy.env(['adminUser', 'adminPass']).then(({ adminUser, adminPass }) => {
       loginPage.login(adminUser, adminPass);
     });
 

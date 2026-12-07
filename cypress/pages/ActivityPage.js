@@ -28,8 +28,8 @@ class ActivityPage {
 
   deleteIfExists(projectId, name) {
     this.visitProject(projectId);
-    this.activitiesContainer().find('.oxd-table-body').then(($table) => {
-      const row = [...$table.find('.oxd-table-row')]
+    this.activitiesContainer().then(($container) => {
+      const row = [...$container.find('.oxd-table-body .oxd-table-row')]
         .find((element) => element.innerText.includes(name));
 
       if (row) {

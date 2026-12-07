@@ -9,11 +9,17 @@ module.exports = defineConfig({
     setupNodeEvents(on, config) {
       require('cypress-mochawesome-reporter/plugin')(on);
       on('task', {
-  readExcel({ file, sheet }) {
-    const book = XLSX.readFile(file);
-    return XLSX.utils.sheet_to_json(book.Sheets[sheet], { defval: '' });
-  },
-});
+        readExcel({ file, sheet }) {
+          const book = XLSX.readFile(file);
+          const targetSheet = book.Sheets[sheet];
+          if (!targetSheet) {
+            throw new Error(
+              `Sheet "${sheet}" not found in "${file}". Available sheets: ${book.SheetNames.join(', ')}`,
+            );
+          }
+          return XLSX.utils.sheet_to_json(targetSheet, { defval: '' });
+        },
+      });
 
       return config;
     },

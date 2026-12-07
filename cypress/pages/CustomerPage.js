@@ -36,8 +36,8 @@ class CustomerPage {
 
   deleteIfExists(name) {
     this.visitList();
-    cy.get('.oxd-table-body').then(($table) => {
-      const row = [...$table.find('.oxd-table-row')]
+    cy.get('body').then(($body) => {
+      const row = [...$body.find('.oxd-table-body .oxd-table-row')]
         .find((element) => element.innerText.includes(name));
 
       if (row) {
@@ -52,19 +52,27 @@ class CustomerPage {
     this.visitList();
     cy.get('body').then(($body) => {
       const names = [...$body.find('.oxd-table-body .oxd-table-row')]
-        .map((row) => row.innerText.match(/QA_(?:INSPECT|TC_CUS|TC_PRJ|TC_ACT)_[A-Za-z0-9_]+/))
+        .map((row) => row.innerText.match(/QA_[A-Za-z0-9_]+/))
         .filter(Boolean)
         .map(([name]) => name);
 
       names.forEach((name) => this.deleteIfExists(name));
     });
     this.visitList();
-    cy.get('body').should('not.contain.text', 'QA_');
+    cy.get('body').should(($body) => {
+      const stale = [...$body.find('.oxd-table-body .oxd-table-row')]
+        .some((row) => /QA_[A-Za-z0-9_]+/.test(row.innerText));
+      expect(stale, 'No stale QA automation customers remain').to.be.false;
+    });
   }
 
   assertNotListed(name) {
     this.visitList();
-    cy.get('.oxd-table-body').should('not.contain.text', name);
+    cy.get('body').then(($body) => {
+      const listed = [...$body.find('.oxd-table-body .oxd-table-row')]
+        .some((row) => row.innerText.includes(name));
+      expect(listed, `Customer "${name}" should not be listed`).to.be.false;
+    });
   }
 }
 

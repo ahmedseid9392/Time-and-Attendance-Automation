@@ -36,13 +36,13 @@ const loginWithSession = (role, username, password) => {
 };
 
 Cypress.Commands.add('loginAsAdmin', () => {
-  cy.fixture('cypress.env.json').then(({ adminUser, adminPass }) => {
+  cy.env(['adminUser', 'adminPass']).then(({ adminUser, adminPass }) => {
     loginWithSession('admin', adminUser, adminPass);
   });
 });
 
 Cypress.Commands.add('loginAsEss', () => {
-  cy.fixture('cypress.env.json').then(({ essUser, essPass }) => {
+  cy.env(['essUser', 'essPass']).then(({ essUser, essPass }) => {
     loginWithSession('ess', essUser, essPass);
   });
 });
