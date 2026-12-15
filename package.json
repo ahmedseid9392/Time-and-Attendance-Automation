@@ -4,9 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "cy:open": "cypress open",
-    "cy:run": "cypress run",
-    "cy:run:chrome": "cypress run --browser chrome",
+    "cy:open": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress open",
+    "cy:run": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress run",
+    "cy:run:chrome": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress run --browser chrome",
+    "cy:record": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress run --record",
+    "cy:record:chrome": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress run --browser chrome --record",
     "test": "npm run cy:run"
   },
   "keywords": [],

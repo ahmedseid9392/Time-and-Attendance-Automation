@@ -1,18 +1,37 @@
 import loginPage from '../pages/LoginPage';
 
 describe('Authentication and roles', () => {
-  it('TC_LOGIN_002: rejects a wrong password', () => {
+  it('TC_LOGIN_001: Admin can log in with valid credential', () => {
     loginPage.visit();
-    cy.env(['adminUser']).then(({ adminUser }) => {
-      loginPage.login(adminUser, `invalid-password-${Date.now()}`);
+    cy.env(['adminUser', 'adminPass']).then(({ adminUser, adminPass }) => {
+      loginPage.login(adminUser, adminPass);
     });
-    cy.location('pathname').should('include', '/auth/login');
-    cy.contains('.oxd-alert-content-text', 'Invalid credentials').should('be.visible');
+
+    cy.location('pathname').should('include', '/dashboard');
+    cy.get('h6').should('contain.text', 'Dashboard');
+  });
+
+  it('TC_LOGIN_002: rejects a wrong username or wrong password', () => {
+    cy.env(['adminUser', 'adminPass', 'wrongUser', 'wrongPass']).then(
+      ({ adminUser, adminPass, wrongUser, wrongPass }) => {
+        [
+          [adminUser, wrongPass],
+          [wrongUser, adminPass],
+        ].forEach(([username, password]) => {
+          loginPage.visit();
+          loginPage.login(username, password);
+          cy.location('pathname').should('include', '/auth/login');
+          cy.contains('.oxd-alert-content-text', 'Invalid credentials').should('be.visible');
+        });
+      },
+    );
   });
 
   it('TC_LOGIN_003: requires username and password', () => {
     loginPage.visit();
-    loginPage.submit();
+    cy.env(['emptyUser', 'emptyPass']).then(({ emptyUser, emptyPass }) => {
+      loginPage.login(emptyUser, emptyPass);
+    });
     loginPage.usernameInput()
       .closest('.oxd-input-group')
       .find('.oxd-input-field-error-message')
@@ -78,5 +97,26 @@ describe('Authentication and roles', () => {
       url: '/web/index.php/time/viewEmployeeTimesheet',
       failOnStatusCode: false,
     }).its('status').should('eq', 403);
+  });
+
+  it('TC_ROLE_004: ESS user cannot open admin Project Info, Attendance, or Report pages', () => {
+    const adminTimePaths = [
+      '/web/index.php/time/viewCustomers',
+      '/web/index.php/time/viewProjects',
+      '/web/index.php/time/saveProject',
+      '/web/index.php/attendance/viewAttendanceRecord',
+      '/web/index.php/attendance/configure',
+      '/web/index.php/time/displayProjectReportCriteria',
+      '/web/index.php/time/displayEmployeeReportCriteria',
+      '/web/index.php/time/displayAttendanceSummaryReportCriteria',
+    ];
+
+    cy.loginAsEss();
+    adminTimePaths.forEach((path) => {
+      cy.request({
+        url: path,
+        failOnStatusCode: false,
+      }).its('status').should('eq', 403);
+    });
   });
 });
