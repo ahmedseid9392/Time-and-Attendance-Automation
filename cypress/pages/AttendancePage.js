@@ -1,6 +1,25 @@
+import { bulkDeleteByCheckboxes } from '../support/testHelpers';
+
 class AttendancePage {
   visitConfigure() {
+    cy.intercept('GET', '**/api/v2/attendance/configs').as('getAttendanceConfig');
     cy.visit('/web/index.php/attendance/configure');
+    cy.wait('@getAttendanceConfig').its('response.statusCode').should('eq', 200);
+    cy.get('.oxd-loading-spinner').should('not.exist');
+  }
+
+  setChangeCurrentTimeToggle(enabled) {
+    this.visitConfigure();
+    cy.get('input[type="checkbox"]').eq(0).then(($checkbox) => {
+      const isChecked = $checkbox.prop('checked');
+      if (isChecked !== enabled) {
+        cy.wrap($checkbox).click({ force: true });
+      }
+    });
+    cy.intercept('PUT', '**/api/v2/attendance/configs').as('saveAttendanceConfig');
+    cy.contains('button[type="submit"]', 'Save').click();
+    cy.wait('@saveAttendanceConfig').its('response.statusCode').should('eq', 200);
+    cy.contains('Successfully Saved').should('be.visible');
   }
 
   visitPunchIn() {
@@ -49,16 +68,44 @@ class AttendancePage {
     if (!date) return;
     this.dateInput().click().clear().type(date);
     cy.get('.oxd-text--h6').first().click({ force: true });
+    this.dateInput().should('have.value', date);
   }
 
   setTime(time) {
     if (!time) return;
-    this.timeInput().click().clear().type(time);
+    this.timeInput().click().clear().type(time, { delay: 25 });
     cy.get('.oxd-text--h6').first().click({ force: true });
+    this.timeInput().then(($el) => {
+      if ($el.val() !== time) {
+        cy.wrap($el).click().clear().type(time, { delay: 25 });
+        cy.get('.oxd-text--h6').first().click({ force: true });
+      }
+    });
+    this.timeInput().should('have.value', time);
   }
 
   fillPunchForm({ date, time, note } = {}) {
-    this.setDate(date);
+    cy.get('.oxd-loading-spinner').should('not.exist');
+    this.dateInput().should('not.have.value', '');
+    this.timeInput().should('not.have.value', '');
+
+    if (date) {
+      this.dateInput().invoke('val').then((currentDate) => {
+        if (currentDate !== date) {
+          cy.intercept('GET', '**/api/v2/attendance/*/overlaps*').as('dateOverlaps');
+          this.setDate(date);
+          cy.wait('@dateOverlaps', { timeout: 15000 });
+        } else {
+          this.setDate(date);
+        }
+        this.setTime(time);
+        if (note) {
+          this.noteInput().clear().type(note);
+        }
+      });
+      return;
+    }
+
     this.setTime(time);
     if (note) {
       this.noteInput().clear().type(note);
@@ -95,10 +142,39 @@ class AttendancePage {
 
   searchEmployeeRecords(employeeQuery, employeeDisplay, date) {
     this.visitEmployeeRecords();
-    this.employeeInput().clear().type(employeeQuery);
-    cy.contains('.oxd-autocomplete-option', employeeDisplay).click();
+    if (employeeQuery && employeeDisplay) {
+      this.employeeInput().clear().type(employeeQuery);
+      cy.contains('.oxd-autocomplete-option', employeeDisplay).click();
+    }
     this.setDate(date);
     cy.contains('button[type="submit"]', 'View').click();
+    cy.get('.oxd-loading-spinner').should('not.exist');
+  }
+
+  deleteFirstRecord() {
+    cy.get('.oxd-table-body .oxd-table-row').first().find('button').first().click();
+    cy.contains('button', 'Yes, Delete').click();
+    cy.contains('Successfully Deleted').should('be.visible');
+  }
+
+  editFirstRecord({ punchOutTime, punchOutNote } = {}) {
+    cy.get('.oxd-table-body .oxd-table-row').first().find('button').last().click();
+    cy.location('pathname').should('include', '/attendance/editEmployeeAttendanceRecord');
+    cy.get('.oxd-loading-spinner').should('not.exist');
+    if (punchOutTime) {
+      cy.get('.oxd-time-input input').eq(1).click().clear().type(punchOutTime);
+      cy.get('.oxd-text--h6').first().click({ force: true });
+    }
+    if (punchOutNote) {
+      cy.get('textarea.oxd-textarea').eq(1).clear().type(punchOutNote);
+    }
+    cy.contains('button[type="submit"]', 'Save').click();
+    cy.contains('Successfully Updated').should('be.visible');
+    cy.location('pathname').should('include', '/attendance/viewAttendanceRecord');
+  }
+
+  deleteRecordByCheckbox(rowText) {
+    bulkDeleteByCheckboxes(() => cy.get('.orangehrm-paper-container').last(), [rowText]);
   }
 
   clearRecordsForEmployee(empNumber) {
