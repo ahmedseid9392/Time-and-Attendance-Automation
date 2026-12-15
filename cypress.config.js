@@ -1,10 +1,18 @@
+const fs = require('fs');
+const path = require('path');
 const { defineConfig } = require('cypress');
 const XLSX = require('xlsx');
 
+const envPath = path.resolve(__dirname, '.env');
+if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
+  process.loadEnvFile(envPath);
+}
+
 module.exports = defineConfig({
+  projectId: process.env.CYPRESS_PROJECT_ID || undefined,
   reporter: 'cypress-mochawesome-reporter',
   e2e: {
-    baseUrl: 'http://localhost:8080',
+    baseUrl: process.env.CYPRESS_BASE_URL || 'http://localhost:8080',
     defaultCommandTimeout: 10000,
     setupNodeEvents(on, config) {
       require('cypress-mochawesome-reporter/plugin')(on);
