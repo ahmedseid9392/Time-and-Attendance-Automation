@@ -4,7 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "cy:open": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress open",
+    "cy:run": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress run",
+    "cy:run:chrome": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress run --browser chrome",
+    "cy:record": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress run --record",
+    "cy:record:chrome": "node --env-file-if-exists=.env ./node_modules/cypress/bin/cypress run --browser chrome --record",
+    "test": "npm run cy:run"
   },
   "keywords": [],
   "author": "",

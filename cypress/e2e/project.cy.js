@@ -1,30 +1,19 @@
 import customerPage from '../pages/CustomerPage';
 import projectPage from '../pages/ProjectPage';
-
-const uniqueName = (testId) =>
-  `QA_${testId}_${Date.now()}_${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-
-const createCustomer = (name) => {
-  customerPage.visitAdd();
-  customerPage.addCustomer(name);
-  cy.contains('Successfully Saved').should('be.visible');
-};
-
-const createProject = (name, customer) => {
-  cy.intercept('POST', '**/api/v2/time/projects').as('createProject');
-  projectPage.visitAdd();
-  projectPage.nameInput().type(name);
-  projectPage.selectCustomer(customer);
-  projectPage.submit();
-  cy.wait('@createProject').its('response.statusCode').should('be.oneOf', [200, 201]);
-  cy.location('pathname').should('match', /\/time\/saveProject\/\d+$/);
-};
+import { createCustomer, createProject, findTestRow, uniqueName } from '../support/testHelpers';
 
 describe('Time - Projects', () => {
+  let rows;
   let projectNames;
   let customerNames;
 
   before(() => {
+    cy.task('readExcel', {
+      file: 'cypress/data/time-data.xlsx',
+      sheet: 'Projects',
+    }).then((data) => {
+      rows = data;
+    });
     cy.loginAsAdmin();
     projectPage.deleteStaleAutomationProjects();
     customerPage.deleteStaleAutomationCustomers();
@@ -45,8 +34,9 @@ describe('Time - Projects', () => {
   });
 
   it('TC_PRJ_001: adds a project linked to a customer', () => {
-    const customer = uniqueName('TC_PRJ_001_CUSTOMER');
-    const project = uniqueName('TC_PRJ_001_PROJECT');
+    const row = findTestRow(rows, 'TC_PRJ_001');
+    const customer = uniqueName(row.customerPrefix);
+    const project = uniqueName(row.projectPrefix);
     customerNames.push(customer);
     projectNames.push(project);
 
@@ -58,22 +48,24 @@ describe('Time - Projects', () => {
   });
 
   it('TC_PRJ_002: requires both a project name and customer', () => {
+    const row = findTestRow(rows, 'TC_PRJ_002');
     projectPage.visitAdd();
     projectPage.submit();
 
     projectPage.nameInput()
       .closest('.oxd-input-group')
       .find('.oxd-input-field-error-message')
-      .should('have.text', 'Required');
+      .should('have.text', row.expected);
     projectPage.customerInput()
       .closest('.oxd-input-group')
       .find('.oxd-input-field-error-message')
-      .should('have.text', 'Required');
+      .should('have.text', row.expected);
   });
 
   it('TC_PRJ_003: rejects a duplicate project name', () => {
-    const customer = uniqueName('TC_PRJ_003_CUSTOMER');
-    const project = uniqueName('TC_PRJ_003_PROJECT');
+    const row = findTestRow(rows, 'TC_PRJ_003');
+    const customer = uniqueName(row.customerPrefix);
+    const project = uniqueName(row.projectPrefix);
     customerNames.push(customer);
     projectNames.push(project);
 
@@ -86,14 +78,15 @@ describe('Time - Projects', () => {
     projectPage.nameInput()
       .closest('.oxd-input-group')
       .find('.oxd-input-field-error-message')
-      .should('contain.text', 'Already exists');
+      .should('contain.text', row.expected);
   });
 
   it('TC_PRJ_004: filters projects by customer', () => {
-    const customer = uniqueName('TC_PRJ_004_CUSTOMER');
-    const otherCustomer = uniqueName('TC_PRJ_004_OTHER_CUSTOMER');
-    const project = uniqueName('TC_PRJ_004_PROJECT');
-    const otherProject = uniqueName('TC_PRJ_004_OTHER_PROJECT');
+    const row = findTestRow(rows, 'TC_PRJ_004');
+    const customer = uniqueName(row.customerPrefix);
+    const otherCustomer = uniqueName(row.otherCustomerPrefix);
+    const project = uniqueName(row.projectPrefix);
+    const otherProject = uniqueName(row.otherProjectPrefix);
     customerNames.push(customer, otherCustomer);
     projectNames.push(project, otherProject);
 
