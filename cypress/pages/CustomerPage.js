@@ -1,10 +1,17 @@
+import { bulkDeleteByCheckboxes, deleteStaleRecordsByPrefix } from '../support/testHelpers';
+
 class CustomerPage {
   visitAdd() {
     cy.visit('/web/index.php/time/addCustomer');
   }
 
   visitList() {
+    cy.intercept('GET', '**/api/v2/time/customers*').as('getCustomers');
     cy.visit('/web/index.php/time/viewCustomers');
+    return cy.wait('@getCustomers').then((interception) => {
+      cy.get('.oxd-loading-spinner').should('not.exist');
+      return cy.then(() => interception);
+    });
   }
 
   nameInput() {
@@ -34,6 +41,11 @@ class CustomerPage {
     cy.contains('Successfully Deleted').should('be.visible');
   }
 
+  deleteCustomersByCheckbox(names) {
+    this.visitList();
+    bulkDeleteByCheckboxes(() => cy.get('.orangehrm-paper-container'), names);
+  }
+
   deleteIfExists(name) {
     this.visitList();
     cy.get('body').then(($body) => {
@@ -41,29 +53,23 @@ class CustomerPage {
         .find((element) => element.innerText.includes(name));
 
       if (row) {
+        cy.intercept('DELETE', '**/api/v2/time/customers').as('deleteCustomer');
+        cy.intercept('GET', '**/api/v2/time/customers*').as('reloadCustomers');
         cy.wrap(row).find('button').first().click();
         cy.contains('button', 'Yes, Delete').click();
+        cy.wait('@deleteCustomer').its('response.statusCode').should('eq', 200);
         cy.contains('Successfully Deleted').should('be.visible');
+        cy.wait('@reloadCustomers');
+        cy.get('.oxd-loading-spinner').should('not.exist');
       }
     });
   }
 
   deleteStaleAutomationCustomers() {
-    this.visitList();
-    cy.get('body').then(($body) => {
-      const names = [...$body.find('.oxd-table-body .oxd-table-row')]
-        .map((row) => row.innerText.match(/QA_[A-Za-z0-9_]+/))
-        .filter(Boolean)
-        .map(([name]) => name);
-
-      names.forEach((name) => this.deleteIfExists(name));
-    });
-    this.visitList();
-    cy.get('body').should(($body) => {
-      const stale = [...$body.find('.oxd-table-body .oxd-table-row')]
-        .some((row) => /QA_[A-Za-z0-9_]+/.test(row.innerText));
-      expect(stale, 'No stale QA automation customers remain').to.be.false;
-    });
+    return deleteStaleRecordsByPrefix(
+      '/web/index.php/api/v2/time/customers?limit=200&offset=0',
+      '/web/index.php/api/v2/time/customers',
+    );
   }
 
   assertNotListed(name) {
