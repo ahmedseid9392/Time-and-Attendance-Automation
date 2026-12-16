@@ -2,11 +2,6 @@ import activityPage from '../pages/ActivityPage';
 import customerPage from '../pages/CustomerPage';
 import projectPage from '../pages/ProjectPage';
 
-export const uniqueName = (prefix) => {
-  const cleanPrefix = String(prefix || 'TEST').replace(/^QA_/, '');
-  return `QA_${cleanPrefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-};
-
 export const findTestRow = (rows, testId) => {
   const row = rows.find((entry) => entry.testId === testId);
   expect(row, `Test data row for ${testId}`).to.exist;
@@ -19,6 +14,7 @@ export const createCustomer = (name) => {
   customerPage.addCustomer(name);
   cy.wait('@createCustomer').its('response.statusCode').should('be.oneOf', [200, 201]);
   cy.contains('Successfully Saved').should('be.visible');
+  cy.location('pathname').should('include', '/time/viewCustomers');
 };
 
 export const createProject = (name, customer, { description, adminQuery, adminDisplay } = {}) => {
@@ -91,10 +87,15 @@ export const bulkDeleteByCheckboxes = (containerGetter, rowTexts) => {
   cy.contains('Successfully Deleted').should('be.visible');
 };
 
-export const createCustomerProjectActivity = (prefix, trackers = {}) => {
-  const customer = uniqueName(`${prefix}_CUS`);
-  const project = uniqueName(`${prefix}_PRJ`);
-  const activity = uniqueName(`${prefix}_ACT`);
+export const buildNameMatcher = (names = []) => {
+  const known = new Set(names.filter(Boolean));
+  return (name) => /^QA_/.test(name) || known.has(name);
+};
+
+export const createCustomerProjectActivity = (
+  { customer, project, activity },
+  trackers = {},
+) => {
   trackers.customerNames?.push(customer);
   trackers.projectNames?.push(project);
   trackers.activityNames?.push(activity);

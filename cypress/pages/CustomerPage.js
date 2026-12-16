@@ -10,6 +10,7 @@ class CustomerPage {
     cy.visit('/web/index.php/time/viewCustomers');
     return cy.wait('@getCustomers').then((interception) => {
       cy.get('.oxd-loading-spinner').should('not.exist');
+      cy.contains(/Records? Found|No Records Found/).should('be.visible');
       return cy.then(() => interception);
     });
   }
@@ -65,10 +66,11 @@ class CustomerPage {
     });
   }
 
-  deleteStaleAutomationCustomers() {
+  deleteStaleAutomationCustomers(matcher = /^QA_/) {
     return deleteStaleRecordsByPrefix(
       '/web/index.php/api/v2/time/customers?limit=200&offset=0',
       '/web/index.php/api/v2/time/customers',
+      matcher,
     );
   }
 

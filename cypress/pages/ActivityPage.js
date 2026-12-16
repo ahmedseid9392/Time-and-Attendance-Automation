@@ -1,6 +1,11 @@
+import { bulkDeleteByCheckboxes } from '../support/testHelpers';
+
 class ActivityPage {
   visitProject(projectId) {
+    cy.intercept('GET', `**/api/v2/time/project/${projectId}/activities*`).as('getProjectActivities');
     cy.visit(`/web/index.php/time/saveProject/${projectId}`);
+    cy.wait('@getProjectActivities', { timeout: 15000 });
+    cy.get('.oxd-loading-spinner').should('not.exist');
   }
 
   activitiesContainer() {
@@ -24,6 +29,22 @@ class ActivityPage {
   rowByName(name) {
     return this.activitiesContainer()
       .contains('.oxd-table-body .oxd-table-row', name);
+  }
+
+  editActivity(oldName, newName) {
+    this.rowByName(oldName).find('button').last().click();
+    this.nameInput().clear().type(newName);
+    this.save();
+  }
+
+  deleteActivity(name) {
+    this.rowByName(name).find('button').first().click();
+    cy.contains('button', 'Yes, Delete').click();
+    cy.contains('Successfully Deleted').should('be.visible');
+  }
+
+  deleteActivitiesByCheckbox(names) {
+    bulkDeleteByCheckboxes(() => this.activitiesContainer(), names);
   }
 
   deleteIfExists(projectId, name) {
